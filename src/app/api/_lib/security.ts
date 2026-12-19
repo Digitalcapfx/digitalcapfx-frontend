@@ -64,8 +64,14 @@ function forbidden(reason: string) {
 export function clientIp(request: NextRequest): string | null {
     const xff = request.headers.get('x-forwarded-for');
     if (!xff) return null;
+    // The Google load balancer APPENDS "<client-ip>, <load-balancer-ip>" to
+    // whatever the client sent, so the real client is the second entry from
+    // the right; anything further left is client-controlled. (The service only
+    // accepts traffic from the load balancer: ingress
+    // internal-and-cloud-load-balancing.) The backend uses this IP for its
+    // per-IP brute-force limits.
     const parts = xff.split(',').map((p) => p.trim()).filter(Boolean);
-    return parts.length ? parts[parts.length - 1] : null;
+    return parts.length >= 2 ? parts[parts.length - 2] : null;
 }
 
 /** Access-token cookie lifetime — matches the backend JWT access expiry (30 min default). */
