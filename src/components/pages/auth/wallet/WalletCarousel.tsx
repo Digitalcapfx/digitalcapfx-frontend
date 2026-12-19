@@ -13,6 +13,7 @@ import { useLanguageStore } from '@/store/languageStore'
 import { Select } from '@/components/ui/Select'
 import { Button } from '@/components/ui/Button'
 import { FEATURE_FLAGS, filterCryptoItems } from '@/config/featureFlags'
+import { apiErrorMessage } from '@/lib/apiErrors'
 
 const getCardBg = (currency: string) => {
     switch (currency.toUpperCase()) {
@@ -57,27 +58,29 @@ const WalletCarousel: React.FC = () => {
     const cryptoQuery = useQuery({
         queryKey: ['cryptoBalances'],
         queryFn: () => accountService.getCryptoBalances(),
+        enabled: FEATURE_FLAGS.ALLOW_CRYPTO,
     });
 
     const waasWalletsQuery = useQuery({
         queryKey: ['waasWallets'],
         queryFn: () => accountService.getWaaSWallets(),
+        enabled: FEATURE_FLAGS.ALLOW_CRYPTO,
     });
 
     const provisionMutation = useMutation({
         mutationFn: (network: string) => accountService.provisionWaaSWallet(network),
         onSuccess: (res) => {
             if (res?.success) {
-                toast.success(`Successfully provisioned on-chain ${selectedNetwork} wallet.`);
+                toast.success(t('messages.wallet.provisioned', { network: selectedNetwork }));
                 setIsProvisionOpen(false);
                 queryClient.invalidateQueries({ queryKey: ['waasWallets'] });
                 queryClient.invalidateQueries({ queryKey: ['waasWalletsDetails'] });
             } else {
-                toast.error(res?.error?.message || 'Wallet provisioning failed.');
+                toast.error(apiErrorMessage(res, 'errors.action.provisionWallet'));
             }
         },
         onError: (err: any) => {
-            toast.error(err.response?.data?.error?.message || 'Could not provision wallet.');
+            toast.error(apiErrorMessage(err, 'errors.action.provisionWallet'));
         }
     });
 
@@ -104,7 +107,7 @@ const WalletCarousel: React.FC = () => {
 
     // Push CaaS stablecoin balances (USDC/USDT)
     const caasWalletsList: Array<{ currency: string; name: string; amount: string; cardNum: string; bg: string; provider: 'caas' }> = [];
-    if (cryptoQuery.data?.success && cryptoQuery.data.data) {
+    if (FEATURE_FLAGS.ALLOW_CRYPTO && cryptoQuery.data?.success && cryptoQuery.data.data) {
         const cryptoList = extractCryptoTokenList(cryptoQuery.data.data);
         cryptoList.forEach((d: any) => {
             const addr = d.wallet_address || d.walletAddress || '';
@@ -128,7 +131,7 @@ const WalletCarousel: React.FC = () => {
 
     // Push WaaS crypto wallets
     const waasAddressesData = waasWalletsQuery.data?.data?.addresses || waasWalletsQuery.data?.data || [];
-    if (Array.isArray(waasAddressesData)) {
+    if (FEATURE_FLAGS.ALLOW_CRYPTO && Array.isArray(waasAddressesData)) {
         waasAddressesData.forEach((w: any) => {
             const addr = w.address || '';
             const shortAddr = addr ? addr.slice(-4) : 'WaS';
@@ -181,7 +184,7 @@ const WalletCarousel: React.FC = () => {
     };
 
     const isFiatLoading = fiatQuery.isLoading;
-    const isCryptoLoading = cryptoQuery.isLoading || waasWalletsQuery.isLoading;
+    const isCryptoLoading = FEATURE_FLAGS.ALLOW_CRYPTO && (cryptoQuery.isLoading || waasWalletsQuery.isLoading);
 
     const availableNetworks = ['BTC', 'SOL', 'POL', 'TRX', 'ETH', 'BSC', 'LTC', 'XRP', 'BCH'].filter(
         net => !cryptoWallets.some(w => w.currency.toUpperCase() === net.toUpperCase())
@@ -190,7 +193,7 @@ const WalletCarousel: React.FC = () => {
     return (
         <div className="space-y-6 text-left">
             {/* Stablecoins / CaaS Section */}
-            {caasWalletsList.length > 0 && (
+            {FEATURE_FLAGS.ALLOW_CRYPTO && caasWalletsList.length > 0 && (
                 <div className="space-y-3">
                     <span className="text-[10px] font-bold text-primary-400 uppercase tracking-widest block select-none">
                         {t('section.instant')}

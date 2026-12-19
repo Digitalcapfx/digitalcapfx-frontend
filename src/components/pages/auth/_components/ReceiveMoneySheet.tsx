@@ -17,6 +17,7 @@ import { momoService } from '@/services/momo.service'
 // Import subcomponents
 import { ReceiveDetailsView } from './receive/ReceiveDetailsView'
 import { ReceiveMomoView } from './receive/ReceiveMomoView'
+import { apiErrorMessage } from '@/lib/apiErrors'
 
 export interface Wallet {
     id: string;
@@ -94,13 +95,13 @@ export const ReceiveMoneySheet: React.FC = () => {
     const cryptoQuery = useQuery({
         queryKey: ['cryptoBalances'],
         queryFn: () => accountService.getCryptoBalances(),
-        enabled: isReceiveOpen,
+        enabled: isReceiveOpen && FEATURE_FLAGS.ALLOW_CRYPTO,
     });
 
     const cryptoWalletQuery = useQuery({
         queryKey: ['cryptoWallet'],
         queryFn: () => accountService.getCryptoWallet(),
-        enabled: isReceiveOpen,
+        enabled: isReceiveOpen && FEATURE_FLAGS.ALLOW_CRYPTO,
     });
 
     const waasWalletsQuery = useQuery({
@@ -112,7 +113,7 @@ export const ReceiveMoneySheet: React.FC = () => {
     const walletsList: Wallet[] = [];
 
     // Map stablecoin wallet(s) (CaaS - USDC/USDT)
-    if (cryptoQuery.data?.success && cryptoQuery.data.data) {
+    if (FEATURE_FLAGS.ALLOW_CRYPTO && cryptoQuery.data?.success && cryptoQuery.data.data) {
         const cryptoList = extractCryptoTokenList(cryptoQuery.data.data);
         const caasWalletData = cryptoWalletQuery.data?.data;
 
@@ -221,11 +222,11 @@ export const ReceiveMoneySheet: React.FC = () => {
     }, [isReceiveOpen, receiveDefaultWalletId, walletsList.length]);
 
     const activeWallet = walletsList.find(w => w.id === selectedWalletId) || walletsList[0] || {
-        id: 'usdc',
-        name: 'USD Coin',
-        code: 'USDC',
-        type: 'stablecoin' as const,
-        balance: '0.00 USDC',
+        id: 'no-wallet',
+        name: 'No wallet available',
+        code: '',
+        type: 'fiat' as const,
+        balance: '0.00',
         rawBalance: 0,
     };
 
@@ -270,11 +271,11 @@ export const ReceiveMoneySheet: React.FC = () => {
                 queryClient.invalidateQueries({ queryKey: ['cryptoBalances'] });
                 queryClient.invalidateQueries({ queryKey: ['activity'] });
             } else {
-                toast.error(res?.error?.message || t('receive.toast.failed'));
+                toast.error(apiErrorMessage(res, 'receive.toast.failed'));
             }
         },
         onError: (err: any) => {
-            toast.error(err.response?.data?.error?.message || t('receive.toast.failedRetry'));
+            toast.error(apiErrorMessage(err, 'receive.toast.failedRetry'));
         }
     });
 

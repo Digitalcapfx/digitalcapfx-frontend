@@ -2,8 +2,8 @@
  * Global Feature Flags
  *
  * ALLOW_CRYPTO: Set to false to hide/disable all cryptocurrency options,
- * networks, and crypto trading pairs across the application (except iUSD).
- * Simply change ALLOW_CRYPTO to true when crypto features are ready to be re-enabled.
+ * stablecoins (including iUSD), networks, and crypto trading across the
+ * application. Fiat USD accounts remain available. Backend APIs are unaffected.
  */
 export const FEATURE_FLAGS = {
     ALLOW_CRYPTO: false,
@@ -12,10 +12,10 @@ export const FEATURE_FLAGS = {
 export const isCryptoEnabled = (): boolean => FEATURE_FLAGS.ALLOW_CRYPTO;
 
 /**
- * List of crypto tokens/currencies that are disabled when ALLOW_CRYPTO is false.
- * Note: 'iUSD' is intentionally omitted so iUSD remains enabled at all times.
+ * List of crypto tokens/currencies hidden when ALLOW_CRYPTO is false.
  */
 export const CRYPTO_CURRENCIES = [
+    'IUSD',
     'USDT',
     'USDC',
     'BTC',
@@ -39,14 +39,25 @@ export const CRYPTO_CURRENCIES = [
 ];
 
 /**
- * Helper to test whether a currency/token code is a cryptocurrency (excluding iUSD).
+ * Fiat USD is intentionally not listed: it remains available when crypto is hidden.
  */
 export const isCryptoCurrency = (code?: string): boolean => {
     if (!code) return false;
     const upper = code.trim().toUpperCase();
-    if (upper === 'IUSD' || upper === 'USD') return false; // iUSD and fiat USD are kept enabled
     return CRYPTO_CURRENCIES.includes(upper);
 };
+
+export function isCryptoActivity(item: {
+    asset?: string;
+    currency?: string;
+    source?: string;
+    icon_type?: string;
+    iconType?: string;
+}): boolean {
+    return isCryptoCurrency(item.asset || item.currency) ||
+        (item.source || '').toLowerCase() === 'caas' ||
+        (item.icon_type || item.iconType || '').toLowerCase().includes('crypto');
+}
 
 /**
  * Helper to filter an array of items containing currency codes based on ALLOW_CRYPTO flag.

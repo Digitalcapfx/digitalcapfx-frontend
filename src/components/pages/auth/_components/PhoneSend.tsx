@@ -9,11 +9,13 @@ import { toast } from 'sonner'
 import { formatCurrencyByLocale } from '@/lib/utils'
 import { useLanguageStore } from '@/store/languageStore'
 import { calculateCaasFee, isFeeEnabled } from '@/constants/fees'
+import { FEATURE_FLAGS } from '@/config/featureFlags'
 
 // Import subcomponents
 import { PhoneSendForm } from './phone-send/PhoneSendForm'
 import { PhoneSendConfirm } from './phone-send/PhoneSendConfirm'
 import { PhoneSendSuccess } from './phone-send/PhoneSendSuccess'
+import { apiErrorMessage } from '@/lib/apiErrors'
 
 interface PhoneSendProps {
     isSheet?: boolean;
@@ -36,6 +38,7 @@ const PhoneSend: React.FC<PhoneSendProps> = ({ isSheet = false, onClose }) => {
     const cryptoQuery = useQuery({
         queryKey: ['cryptoBalances'],
         queryFn: () => accountService.getCryptoBalances(),
+        enabled: FEATURE_FLAGS.ALLOW_CRYPTO,
     });
 
     const [selectedToken, setSelectedToken] = useState<string>('USDC');
@@ -119,12 +122,11 @@ const PhoneSend: React.FC<PhoneSendProps> = ({ isSheet = false, onClose }) => {
                 queryClient.invalidateQueries({ queryKey: ['cryptoBalances'] });
                 queryClient.invalidateQueries({ queryKey: ['activity'] });
             } else {
-                toast.error(data?.error?.message || t('phone.send.toast.sendFailed'));
+                toast.error(apiErrorMessage(data, 'phone.send.toast.sendFailed'));
             }
         },
         onError: (err: any) => {
-            const rawError = err.response?.data?.error;
-            const msg = typeof rawError === 'object' ? rawError.message : (rawError || t('phone.send.toast.failedToSend'));
+            const msg = apiErrorMessage(err, 'phone.send.toast.failedToSend');
             toast.error(msg);
         }
     });
@@ -163,7 +165,8 @@ const PhoneSend: React.FC<PhoneSendProps> = ({ isSheet = false, onClose }) => {
             @media print {
                 body > * {
                     display: none !important;
-                }
+                };
+
                 #receipt-print-container {
                     display: block !important;
                     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -410,6 +413,8 @@ const PhoneSend: React.FC<PhoneSendProps> = ({ isSheet = false, onClose }) => {
             )} */}
         </>
     );
+
+    if (!FEATURE_FLAGS.ALLOW_CRYPTO) return null;
 
     if (isSheet) {
         return <div className="space-y-6 flex flex-col justify-between h-full text-left">{innerContent}</div>;

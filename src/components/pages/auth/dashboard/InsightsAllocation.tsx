@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { insightsService } from '@/services/insights.service'
 import { cn, formatCurrencyByLocale } from '@/lib/utils'
 import { useLanguageStore } from '@/store/languageStore'
+import { FEATURE_FLAGS } from '@/config/featureFlags'
 
 const formatCurrency = (val: number) => {
     return formatCurrencyByLocale(val ?? 0, 'USD');
@@ -45,10 +46,14 @@ const InsightsAllocation: React.FC<InsightsAllocationProps> = ({ period }) => {
     const rawAlloc = data.assetAllocation || data.asset_allocation;
     const allocation = {
         fiatUsd: rawAlloc?.fiatUsd ?? rawAlloc?.fiat_usd ?? 0,
-        fiatPct: rawAlloc?.fiatPct ?? rawAlloc?.fiat_pct ?? 0,
-        cryptoUsd: rawAlloc?.cryptoUsd ?? rawAlloc?.crypto_usd ?? 0,
-        cryptoPct: rawAlloc?.cryptoPct ?? rawAlloc?.crypto_pct ?? 0,
-        totalUsd: rawAlloc?.totalUsd ?? rawAlloc?.total_usd ?? 0,
+        fiatPct: FEATURE_FLAGS.ALLOW_CRYPTO
+            ? (rawAlloc?.fiatPct ?? rawAlloc?.fiat_pct ?? 0)
+            : ((rawAlloc?.fiatUsd ?? rawAlloc?.fiat_usd ?? 0) > 0 ? 100 : 0),
+        cryptoUsd: FEATURE_FLAGS.ALLOW_CRYPTO ? (rawAlloc?.cryptoUsd ?? rawAlloc?.crypto_usd ?? 0) : 0,
+        cryptoPct: FEATURE_FLAGS.ALLOW_CRYPTO ? (rawAlloc?.cryptoPct ?? rawAlloc?.crypto_pct ?? 0) : 0,
+        totalUsd: FEATURE_FLAGS.ALLOW_CRYPTO
+            ? (rawAlloc?.totalUsd ?? rawAlloc?.total_usd ?? 0)
+            : (rawAlloc?.fiatUsd ?? rawAlloc?.fiat_usd ?? 0),
         fiatFormatted: rawAlloc?.fiatFormatted ?? rawAlloc?.fiat_formatted ?? '$0',
         cryptoFormatted: rawAlloc?.cryptoFormatted ?? rawAlloc?.crypto_formatted ?? '$0',
         totalFormatted: rawAlloc?.totalFormatted ?? rawAlloc?.total_formatted ?? '$0'
@@ -110,7 +115,7 @@ const InsightsAllocation: React.FC<InsightsAllocationProps> = ({ period }) => {
                             </div>
                         </div>
 
-                        <div className="space-y-0.5">
+                        {FEATURE_FLAGS.ALLOW_CRYPTO && <div className="space-y-0.5">
                             <div className="flex items-center space-x-1.5">
                                 <span className="w-2.5 h-2.5 rounded-full bg-purple-500 inline-block"></span>
                                 <span className="text-slate-400 font-bold text-[10px] uppercase tracking-wider">{t('insights.allocation.cryptoBalance')}</span>
@@ -119,7 +124,7 @@ const InsightsAllocation: React.FC<InsightsAllocationProps> = ({ period }) => {
                                 {formatCurrency(allocation.cryptoUsd)}
                                 <span className="text-[10px] text-slate-500 font-medium font-sans ml-1">({allocation.cryptoPct.toFixed(1)}%)</span>
                             </div>
-                        </div>
+                        </div>}
                     </div>
                 </div>
             </div>
@@ -129,9 +134,13 @@ const InsightsAllocation: React.FC<InsightsAllocationProps> = ({ period }) => {
                 <span className="text-[9px] font-bold text-slate-550 uppercase tracking-widest block">{t('insights.allocation.outflowBreakdown')}</span>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {spendingList.map((item) => {
-                        const totalAmt = item.totalAmount ?? item.total_amount ?? 0;
                         const fiatAmt = item.fiatAmount ?? item.fiat_amount ?? 0;
                         const cryptoAmt = item.cryptoAmount ?? item.crypto_amount ?? 0;
+                        const totalAmt = FEATURE_FLAGS.ALLOW_CRYPTO
+                            ? (item.totalAmount ?? item.total_amount ?? 0)
+                            : fiatAmt;
+
+                        if (!FEATURE_FLAGS.ALLOW_CRYPTO && fiatAmt === 0) return null;
 
                         return (
                             <div key={item.type} className="bg-black/20 border border-white/5 rounded-xl p-3.5 text-center flex flex-col justify-between">
@@ -143,7 +152,7 @@ const InsightsAllocation: React.FC<InsightsAllocationProps> = ({ period }) => {
                                 </span>
                                 <div className="flex flex-col space-y-0.5 text-[8px] text-slate-555 font-mono mt-1.5 pt-1.5 border-t border-white/[0.03] text-left">
                                     <span className='line-clamp-1 break-all'>{t('insights.allocation.fiatShort')}: {formatCurrency(fiatAmt)}</span>
-                                    <span className='line-clamp-1 break-all'>{t('insights.allocation.cryptoShort')}: {formatCurrency(cryptoAmt)}</span>
+                                    {FEATURE_FLAGS.ALLOW_CRYPTO && <span className='line-clamp-1 break-all'>{t('insights.allocation.cryptoShort')}: {formatCurrency(cryptoAmt)}</span>}
                                 </div>
                             </div>
                         );

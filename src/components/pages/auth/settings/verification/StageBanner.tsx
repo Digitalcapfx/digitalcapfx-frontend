@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { KycStage, KycStatusResponseData } from '@/services/kyc.service'
 import { useLanguageStore } from '@/store/languageStore'
 import Link from 'next/link'
+import { FEATURE_FLAGS } from '@/config/featureFlags'
 
 interface StageBannerProps {
   stage: KycStage;
@@ -36,7 +37,7 @@ export const StageBanner: React.FC<StageBannerProps> = ({
               {t('settings.verification.status.complete')}
             </h4>
             <p className="text-slate-350 text-xs leading-relaxed max-w-2xl">
-              {t('settings.verification.status.approvedDesc')} All your currency accounts (USD, EUR, GBP, NGN, USDC) and trading features are fully active.
+              {t('settings.verification.status.approvedDesc')} All your currency accounts (USD, EUR, GBP, NGN{FEATURE_FLAGS.ALLOW_CRYPTO ? ', USDC' : ''}) are fully active.
             </p>
           </div>
         </div>
@@ -73,7 +74,9 @@ export const StageBanner: React.FC<StageBannerProps> = ({
                 {t('settings.verification.status.inProgress')}
               </h4>
               <p className="text-slate-350 text-xs leading-relaxed max-w-2xl">
-                {t('settings.verification.status.pendingDesc')} Our automated identity verification engine and compliance team are processing your details.
+                {(kycData?.verificationMode || kycData?.verification_mode) === 'manual'
+                  ? t('settings.verification.manual.pendingDesc')
+                  : `${t('settings.verification.status.pendingDesc')} Our automated identity verification engine and compliance team are processing your details.`}
               </p>
             </div>
           </div>

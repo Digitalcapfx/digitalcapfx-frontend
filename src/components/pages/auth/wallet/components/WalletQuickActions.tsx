@@ -8,6 +8,7 @@ import { useLanguageStore } from '@/store/languageStore'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { Wallet } from '../WalletsPage'
+import { FEATURE_FLAGS } from '@/config/featureFlags'
 
 interface WalletQuickActionsProps {
     wallet: Wallet;
@@ -20,12 +21,12 @@ export const WalletQuickActions: React.FC<WalletQuickActionsProps> = ({ wallet }
     const openReceive = useTransactionStore((state) => state.openReceive);
 
     return (
-        <div className="grid grid-cols-3 gap-3 select-none">
-            <button
+        <div className={`grid ${FEATURE_FLAGS.ALLOW_CRYPTO ? 'grid-cols-3' : 'grid-cols-2'} gap-3 select-none`}>
+            {FEATURE_FLAGS.ALLOW_CRYPTO && <button
                 type="button"
                 onClick={() => {
                     if (wallet.actions?.can_send === false) {
-                        toast.error('Send feature is disabled for this wallet.');
+                        toast.error(t('messages.wallet.sendDisabled'));
                         return;
                     }
                     openSend(wallet.id);
@@ -42,13 +43,13 @@ export const WalletQuickActions: React.FC<WalletQuickActionsProps> = ({ wallet }
                     <Send className="h-4 w-4" />
                 </div>
                 <span className="text-[11px]">{t('action.send')}</span>
-            </button>
+            </button>}
 
             <button
                 type="button"
                 onClick={() => {
                     if (wallet.actions?.can_receive === false) {
-                        toast.error('Receive feature is disabled for this wallet.');
+                        toast.error(t('messages.wallet.receiveDisabled'));
                         return;
                     }
                     openReceive(wallet.id);
@@ -71,7 +72,7 @@ export const WalletQuickActions: React.FC<WalletQuickActionsProps> = ({ wallet }
                 type="button"
                 onClick={() => {
                     if (wallet.actions?.can_exchange === false) {
-                        toast.error('Exchange feature is disabled for this wallet.');
+                        toast.error(t('messages.wallet.exchangeDisabled'));
                         return;
                     }
                     router.push('/exchange');

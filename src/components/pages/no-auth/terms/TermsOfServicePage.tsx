@@ -2,7 +2,7 @@
 
 import React from 'react'
 import Link from 'next/link'
-import { FileText, Mail, ArrowUpRight, AlertTriangle } from 'lucide-react'
+import { FileText, Mail, ArrowUpRight } from 'lucide-react'
 import { useLanguageStore } from '@/store/languageStore'
 
 const SECTIONS = [
@@ -11,7 +11,7 @@ const SECTIONS = [
         title: '1. Purpose and Scope',
         content: (
             <p>
-                These Terms of Service (the &quot;Terms&quot;) govern access to and use of the financial services platform operated by <strong>DigitalCap FX SARL</strong>, a company licensed as an electronic money institution in the Republic of Cameroon, providing in particular multi-currency accounts, foreign exchange transactions, cross-border transfers, virtual card issuance, and access to digital asset-related services (the &quot;Service&quot;). Any use of the Service constitutes full and unconditional acceptance of these Terms.
+                These Terms of Service (the &quot;Terms&quot;) govern access to and use of the financial services platform operated by <strong>DigitalCap FX SARL</strong>, a company licensed as an electronic money institution in the Republic of Cameroon, providing in particular multi-currency accounts, foreign exchange transactions, cross-border transfers and virtual card issuance (the &quot;Service&quot;). Any use of the Service constitutes full and unconditional acceptance of these Terms.
             </p>
         )
     },
@@ -22,7 +22,6 @@ const SECTIONS = [
             <ul className="list-disc list-inside space-y-3 pl-3 text-slate-300">
                 <li><strong>&quot;User&quot;:</strong> any individual or legal entity who has created an account on the Platform;</li>
                 <li><strong>&quot;Account&quot;:</strong> the secure personal space allowing the User to access the Service;</li>
-                <li><strong>&quot;Digital Assets&quot;:</strong> stablecoins (including USDT and USDC) accessible through the Platform;</li>
                 <li><strong>&quot;Funds&quot;:</strong> amounts of money in fiat currency or electronic money held in the Account.</li>
             </ul>
         )
@@ -64,8 +63,7 @@ const SECTIONS = [
                     <li>Holding balances in multiple currencies (including XAF, XOF, USD, EUR, GBP);</li>
                     <li>Executing foreign exchange transactions at rates disclosed prior to confirmation;</li>
                     <li>Executing local and cross-border transfers;</li>
-                    <li>Issuing and managing virtual cards, and where applicable physical cards;</li>
-                    <li>Accessing services for exchanging and holding Digital Assets.</li>
+                    <li>Issuing and managing virtual cards, and where applicable physical cards.</li>
                 </ul>
                 <p className="text-slate-400 text-sm">
                     The availability of certain features may vary depending on country, Account verification status, or regulatory constraints.
@@ -75,22 +73,7 @@ const SECTIONS = [
     },
     {
         id: 'section-7',
-        title: '7. Digital Assets and Stablecoins — Risk Disclosure',
-        content: (
-            <div className="space-y-3 p-6 bg-amber-500/10 border border-amber-500/20 rounded-2xl text-amber-200 text-base leading-relaxed">
-                <div className="flex items-center space-x-2 font-bold text-amber-400 text-lg">
-                    <AlertTriangle className="w-5 h-5 shrink-0" />
-                    <span>Risk Disclosure</span>
-                </div>
-                <p>
-                    The User acknowledges that Digital Assets are subject to significant value volatility and carry specific risks, including risk of loss of value, technology risk, counterparty risk relating to stablecoin issuers, and regulatory risk associated with the evolving legal framework applicable to digital assets within the CEMAC and WAEMU regions. The User represents that they understand these risks and act with full knowledge of them. DigitalCap FX does not provide investment advice and assumes no liability for fluctuations in the value of Digital Assets.
-                </p>
-            </div>
-        )
-    },
-    {
-        id: 'section-8',
-        title: '8. Fees and Pricing',
+        title: '7. Fees and Pricing',
         content: (
             <p>
                 Fees applicable to the various transactions (exchange, transfer, card issuance, etc.) are disclosed to the User prior to confirming each transaction, in line with our commitment to fee transparency. We reserve the right to modify our fee schedule upon reasonable prior notice.
@@ -98,8 +81,8 @@ const SECTIONS = [
         )
     },
     {
-        id: 'section-9',
-        title: '9. User Obligations and Undertakings',
+        id: 'section-8',
+        title: '8. User Obligations and Undertakings',
         content: (
             <div className="space-y-3">
                 <p>The User agrees to:</p>
@@ -113,8 +96,8 @@ const SECTIONS = [
         )
     },
     {
-        id: 'section-10',
-        title: '10. Account Security and User Responsibility',
+        id: 'section-9',
+        title: '9. Account Security and User Responsibility',
         content: (
             <p>
                 The User is solely responsible for keeping their login credentials and authentication methods confidential. Any transaction carried out from the Account using the User&apos;s valid credentials shall be deemed to have been carried out by the User, unless proven otherwise due to negligence attributable to DigitalCap FX.
@@ -122,17 +105,17 @@ const SECTIONS = [
         )
     },
     {
-        id: 'section-11',
-        title: '11. Limitation of DigitalCap FX\'s Liability',
+        id: 'section-10',
+        title: '10. Limitation of DigitalCap FX\'s Liability',
         content: (
             <p>
-                DigitalCap FX implements reasonable measures to ensure the availability, reliability and security of the Service. However, we shall not be held liable for any interruption of the Service resulting from an event of force majeure, network or third-party provider failures, non-compliant use of the Service by the User, or fluctuations in the value of Digital Assets. To the extent permitted by applicable law, our liability is limited to direct and foreseeable damages resulting from our proven fault.
+                DigitalCap FX implements reasonable measures to ensure the availability, reliability and security of the Service. However, we shall not be held liable for any interruption of the Service resulting from an event of force majeure, network or third-party provider failures, or non-compliant use of the Service by the User. To the extent permitted by applicable law, our liability is limited to direct and foreseeable damages resulting from our proven fault.
             </p>
         )
     },
     {
-        id: 'section-12',
-        title: '12. Suspension, Restriction and Closure of Account',
+        id: 'section-11',
+        title: '11. Suspension, Restriction and Closure of Account',
         content: (
             <p>
                 We may suspend, restrict or close an Account, in particular in the event of non-compliance with these Terms, suspected fraudulent or unlawful activity, non-compliance with KYC/AML requirements, or upon instruction from a competent authority. The User may also request closure of their Account at any time, subject to settlement of any pending transactions.
@@ -140,8 +123,8 @@ const SECTIONS = [
         )
     },
     {
-        id: 'section-13',
-        title: '13. Intellectual Property',
+        id: 'section-12',
+        title: '12. Intellectual Property',
         content: (
             <p>
                 All elements of the Platform (trademarks, logos, content, interfaces, software) are protected by the intellectual property rights of DigitalCap FX or its licensors. Nothing in these Terms grants the User any right over such elements, other than the right of use strictly necessary to use the Service.
@@ -149,8 +132,8 @@ const SECTIONS = [
         )
     },
     {
-        id: 'section-14',
-        title: '14. Complaints and Dispute Resolution',
+        id: 'section-13',
+        title: '13. Complaints and Dispute Resolution',
         content: (
             <p>
                 Any complaint regarding the Service may be submitted to <a href="mailto:compliance@digitalcapfx.com" className="text-cyan-400 font-mono hover:underline">compliance@digitalcapfx.com</a>. We endeavor to address any complaint within a reasonable time. In the absence of an amicable resolution, the dispute may be brought before the competent courts in accordance with Section 15.
@@ -158,8 +141,8 @@ const SECTIONS = [
         )
     },
     {
-        id: 'section-15',
-        title: '15. Governing Law and Jurisdiction',
+        id: 'section-14',
+        title: '14. Governing Law and Jurisdiction',
         content: (
             <p>
                 These Terms are governed by the laws of Cameroon and, where applicable, the provisions of the Organization for the Harmonization of Business Law in Africa (OHADA), as well as the regulations applicable within the CEMAC and WAEMU regions. Any dispute relating to the validity, interpretation or performance of these Terms shall fall within the exclusive jurisdiction of the competent courts of Douala, subject to applicable mandatory rules.
@@ -167,8 +150,8 @@ const SECTIONS = [
         )
     },
     {
-        id: 'section-16',
-        title: '16. Amendments to these Terms',
+        id: 'section-15',
+        title: '15. Amendments to these Terms',
         content: (
             <p>
                 We reserve the right to amend these Terms at any time, in particular to reflect legal, regulatory or operational developments. Users will be informed of any material change prior to it taking effect. Continued use of the Service after notification constitutes acceptance of the amended Terms.
@@ -176,8 +159,8 @@ const SECTIONS = [
         )
     },
     {
-        id: 'section-17',
-        title: '17. Force Majeure',
+        id: 'section-16',
+        title: '16. Force Majeure',
         content: (
             <p>
                 DigitalCap FX shall not be held liable for any failure to perform its obligations resulting from an event of force majeure, including any failure of telecommunications networks, banking infrastructure, or independent third-party service providers.
@@ -185,8 +168,8 @@ const SECTIONS = [
         )
     },
     {
-        id: 'section-18',
-        title: '18. Miscellaneous',
+        id: 'section-17',
+        title: '17. Miscellaneous',
         content: (
             <p>
                 If any provision of these Terms is held to be invalid or unenforceable, the remaining provisions shall remain in full force and effect. The failure of DigitalCap FX to exercise any right under these Terms shall not be construed as a waiver of that right.
@@ -194,8 +177,8 @@ const SECTIONS = [
         )
     },
     {
-        id: 'section-19',
-        title: '19. Contact',
+        id: 'section-18',
+        title: '18. Contact',
         content: (
             <div className="p-6 bg-slate-900 border border-slate-800 rounded-2xl space-y-3">
                 <h4 className="text-white font-semibold text-lg">Contact Us</h4>

@@ -4,7 +4,7 @@ import TermsOfServicePage from '@/components/pages/no-auth/terms/TermsOfServiceP
 export const metadata: Metadata = {
   title: 'Terms of Service | DigitalCap FX',
   description:
-    'Terms of Service for DigitalCap FX SARL governing multi-currency accounts, foreign exchange, cross-border transfers, virtual cards, and digital assets.',
+    'Terms of Service for DigitalCap FX SARL governing multi-currency accounts, foreign exchange, cross-border transfers and virtual cards.',
   openGraph: {
     title: 'Terms of Service | DigitalCap FX',
     description:

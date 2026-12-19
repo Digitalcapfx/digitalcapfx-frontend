@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { accountService, extractCryptoTokenList } from '@/services/account.service'
 import { exchangeService } from '@/services/exchange.service'
 import { useLanguageStore } from '@/store/languageStore'
+import { FEATURE_FLAGS } from '@/config/featureFlags'
 
 const PortfolioCard: React.FC = () => {
     const { t } = useLanguageStore();
@@ -19,6 +20,7 @@ const PortfolioCard: React.FC = () => {
     const cryptoQuery = useQuery({
         queryKey: ['cryptoBalances'],
         queryFn: () => accountService.getCryptoBalances(),
+        enabled: FEATURE_FLAGS.ALLOW_CRYPTO,
     });
 
     const ratesQuery = useQuery({
@@ -42,7 +44,7 @@ const PortfolioCard: React.FC = () => {
         });
     }
 
-    if (cryptoQuery.data?.success && cryptoQuery.data.data) {
+    if (FEATURE_FLAGS.ALLOW_CRYPTO && cryptoQuery.data?.success && cryptoQuery.data.data) {
         const cryptoList = extractCryptoTokenList(cryptoQuery.data.data);
         cryptoList.forEach((item: any) => {
             const rawBal = item.balance_raw || item.balanceRaw || item.balance_usdc || item.balanceUsdc || (item.balance !== undefined ? String(item.balance) : '0');
@@ -66,7 +68,7 @@ const PortfolioCard: React.FC = () => {
 
     const displayVal = '$' + totalUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-    const isLoading = fiatQuery.isLoading || cryptoQuery.isLoading || ratesQuery.isLoading;
+    const isLoading = fiatQuery.isLoading || (FEATURE_FLAGS.ALLOW_CRYPTO && cryptoQuery.isLoading) || ratesQuery.isLoading;
 
     return (
         <div className="bg-[#0C1224] border border-white/5 rounded-3xl p-6 relative overflow-hidden flex flex-col justify-between min-h-[170px] shadow-2xl">
