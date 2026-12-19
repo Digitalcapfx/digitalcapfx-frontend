@@ -19,6 +19,7 @@ import { useQuery } from '@tanstack/react-query'
 import { activityService, extractActivityGroupsAndItems, ActivityItem } from '@/services/activity.service'
 import { useLanguageStore } from '@/store/languageStore'
 import { Sheet } from '@/components/ui/Sheet'
+import { FEATURE_FLAGS, isCryptoActivity } from '@/config/featureFlags'
 
 const getIconAndStyle = (type: string, iconType?: string) => {
     const t = (type || '').toLowerCase();
@@ -291,7 +292,11 @@ export const ActivityPage: React.FC = () => {
     const filteredGroups = groups
         .map((group) => ({
             ...group,
-            items: group.items.filter((item) => matchTypeFilter(item, selectedType) && matchSearch(item, searchQuery)),
+            items: group.items.filter((item) =>
+                (FEATURE_FLAGS.ALLOW_CRYPTO || !isCryptoActivity(item)) &&
+                matchTypeFilter(item, selectedType) &&
+                matchSearch(item, searchQuery)
+            ),
         }))
         .filter((group) => group.items.length > 0);
 
@@ -477,6 +482,5 @@ export const ActivityPage: React.FC = () => {
 };
 
 export default ActivityPage;
-
 
 

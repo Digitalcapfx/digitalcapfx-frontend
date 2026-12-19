@@ -7,6 +7,7 @@ import WalletCarousel from '../wallet/WalletCarousel'
 import InsightsContainer from './InsightsContainer'
 import PhoneSend from '../_components/PhoneSend'
 import RecentActivity from './RecentActivity'
+import { FEATURE_FLAGS } from '@/config/featureFlags'
 import { useQuery } from '@tanstack/react-query'
 import { profileService } from '@/services/profile.service'
 import { useLanguageStore } from '@/store/languageStore'
@@ -56,10 +57,10 @@ const Dashboard: React.FC = () => {
             <WalletCarousel />
 
             {/* Performance and cashflow stats with unified filter */}
-            <InsightsContainer />
+            {FEATURE_FLAGS.ALLOW_CRYPTO && <InsightsContainer />}
 
             {/* Phone Send widget */}
-            <PhoneSend />
+            {FEATURE_FLAGS.ALLOW_CRYPTO && <PhoneSend />}
 
             {/* Recent Activity list table */}
             <RecentActivity />

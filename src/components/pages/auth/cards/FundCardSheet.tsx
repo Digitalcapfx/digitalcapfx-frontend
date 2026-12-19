@@ -17,6 +17,7 @@ import { NumberInput } from '@/components/ui/NumberInput'
 import { useLanguageStore } from '@/store/languageStore'
 import { useQuery } from '@tanstack/react-query'
 import { accountService } from '@/services/account.service'
+import { FEATURE_FLAGS } from '@/config/featureFlags'
 
 const CURRENCY_NAMES: Record<string, string> = {
     USD: 'US Dollar',
@@ -49,11 +50,11 @@ export const FundCardSheet: React.FC = () => {
     const cryptoQuery = useQuery({
         queryKey: ['cryptoBalances'],
         queryFn: () => accountService.getCryptoBalances(),
-        enabled: isFundOpen,
+        enabled: isFundOpen && FEATURE_FLAGS.ALLOW_CRYPTO,
     });
 
     const walletsList: any[] = [];
-    if (cryptoQuery.data?.success && cryptoQuery.data.data) {
+    if (FEATURE_FLAGS.ALLOW_CRYPTO && cryptoQuery.data?.success && cryptoQuery.data.data) {
         const rawData = cryptoQuery.data.data;
         const cryptoList = Array.isArray(rawData) ? rawData : [rawData];
         cryptoList.forEach((d: any) => {

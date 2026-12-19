@@ -10,6 +10,7 @@ import { Wallet } from '@/components/pages/auth/wallet/WalletsPage'
 import { formatCurrencyByLocale } from '@/lib/utils'
 
 import { momoService } from '@/services/momo.service'
+import { FEATURE_FLAGS, isCryptoCurrency } from '@/config/featureFlags'
 
 interface WalletDetailsPageClientProps {
     id: string;
@@ -41,6 +42,13 @@ export default function WalletDetailsPageClient({ id, provider, network }: Walle
     const isCrypto = STABLECOIN_SYMBOLS.includes(searchId) || isWaaS;
     const isMomoWallet = searchId === 'XAF' || searchId === 'XOF';
     const apiSymbol = searchId === 'IUSD' ? 'iUSD' : searchId;
+    const isCryptoFeatureHidden = !FEATURE_FLAGS.ALLOW_CRYPTO && (isCrypto || isCryptoCurrency(searchId));
+
+    React.useEffect(() => {
+        if (isCryptoFeatureHidden) {
+            router.replace('/wallets');
+        }
+    }, [isCryptoFeatureHidden, router]);
 
     const [momoTab, setMomoTab] = React.useState<'deposits' | 'withdrawals'>('deposits');
     const [page, setPage] = React.useState<number>(1);
@@ -54,6 +62,7 @@ export default function WalletDetailsPageClient({ id, provider, network }: Walle
         queryFn: () => isWaaS 
             ? accountService.getWaaSWalletDetail(queryNetwork) 
             : accountService.getWalletDetail(searchId),
+        enabled: !isCryptoFeatureHidden,
     });
 
     // Fetch live transactions for specific fiat/stablecoin endpoint
@@ -62,7 +71,7 @@ export default function WalletDetailsPageClient({ id, provider, network }: Walle
         queryFn: () => isWaaS
             ? accountService.getWaaSWalletTransactions(queryNetwork)
             : accountService.getWalletTransactions(searchId, page),
-        enabled: !isMomoWallet,
+        enabled: !isMomoWallet && !isCryptoFeatureHidden,
     });
 
     // Fetch MoMo deposits and cash-out withdrawals for XAF & XOF wallets
@@ -79,6 +88,8 @@ export default function WalletDetailsPageClient({ id, provider, network }: Walle
     });
 
     const isLoading = detailQuery.isLoading || (isMomoWallet ? (momoTab === 'deposits' ? momoDepositsQuery.isLoading : momoWithdrawalsQuery.isLoading) : txQuery.isLoading);
+
+    if (isCryptoFeatureHidden) return null;
 
     let activeWallet: Wallet | null = null;
     if (detailQuery.data?.success && detailQuery.data.data) {

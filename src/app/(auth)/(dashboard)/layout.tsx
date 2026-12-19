@@ -25,6 +25,7 @@ import {
     Lock
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { apiErrorMessage } from '@/lib/apiErrors'
 import SendMoneySheet from '@/components/pages/auth/_components/SendMoneySheet'
 import ReceiveMoneySheet from '@/components/pages/auth/_components/ReceiveMoneySheet'
 import FundCardSheet from '@/components/pages/auth/cards/FundCardSheet'
@@ -38,6 +39,7 @@ import { toast } from 'sonner'
 import { useLanguageStore, Language } from '@/store/languageStore'
 import LanguageSelector from '@/components/ui/LanguageSelector'
 import { Select } from '@/components/ui/Select'
+import { FEATURE_FLAGS } from '@/config/featureFlags'
 import '@/lib/i18n'
 
 const SIDEBAR_LINKS = [
@@ -87,20 +89,29 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     useQuery({
         queryKey: ['cryptoWallet'],
         queryFn: () => accountService.getCryptoWallet(),
-        enabled: !!profile && isVerified,
+        enabled: FEATURE_FLAGS.ALLOW_CRYPTO && !!profile && isVerified,
         refetchOnWindowFocus: false,
         retry: false,
     });
+
+    const isHiddenCryptoRoute = !FEATURE_FLAGS.ALLOW_CRYPTO &&
+        (pathname === '/exchange' || pathname.startsWith('/exchange/'));
+
+    useEffect(() => {
+        if (isHiddenCryptoRoute) {
+            router.replace('/dashboard');
+        }
+    }, [isHiddenCryptoRoute, router]);
 
     // Route Protection Effect: lock non-verification pages if not verified
     useEffect(() => {
         if (profile && !isVerified) {
             const isAllowedPath = pathname.startsWith('/settings');
             if (!isAllowedPath) {
-                toast.error('Identity verification required. Complete your compliance verification to unlock all portal features.', {
+                toast.error(t('messages.kyc.locked'), {
                     id: 'kyc-protection-toast'
                 });
-                router.replace('/settings');
+                router.replace('/settings/verification');
             }
         }
     }, [profile, isVerified, pathname, router]);
@@ -120,16 +131,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         mutationFn: (code: string) => authService.verifyEmail(code),
         onSuccess: (data) => {
             if (data?.success) {
-                toast.success('Email verified successfully!');
+                toast.success(t('messages.email.verified'));
                 queryClient.invalidateQueries({ queryKey: ['profile'] });
             } else {
-                toast.error(data?.error?.message || 'Verification code is invalid.');
+                toast.error(apiErrorMessage(data, 'errors.action.verifyEmail'));
             }
         },
         onError: (err: any) => {
-            const rawError = err.response?.data?.error;
-            const msg = typeof rawError === 'object' ? rawError.message : (rawError || 'Failed to verify email.');
-            toast.error(msg);
+            toast.error(apiErrorMessage(err, 'errors.action.verifyEmail'));
         }
     });
 
@@ -137,23 +146,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         mutationFn: () => authService.resendOtp(),
         onSuccess: (data) => {
             if (data?.success) {
-                toast.success('New verification code sent to your email!');
+                toast.success(t('messages.email.codeResent'));
                 setTimer(30);
             } else {
-                toast.error(data?.error?.message || 'Failed to resend code.');
+                toast.error(apiErrorMessage(data, 'errors.action.resendCode'));
             }
         },
         onError: (err: any) => {
-            const rawError = err.response?.data?.error;
-            const msg = typeof rawError === 'object' ? rawError.message : (rawError || 'Failed to resend OTP.');
-            toast.error(msg);
+            toast.error(apiErrorMessage(err, 'errors.action.resendCode'));
         }
     });
 
     const handleVerifySubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (otpCode.length < 4) {
-            toast.error('Please enter a valid verification code.');
+            toast.error(t('messages.validation.code'));
             return;
         }
         verifyEmailMutation.mutate(otpCode);
@@ -256,7 +263,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         { label: t('nav.overview'), icon: LayoutDashboard, href: '/dashboard' },
         { label: t('nav.wallets'), icon: Wallet, href: '/wallets' },
         // { label: t('nav.vtu'), icon: Smartphone, href: '/vtu' },
-        { label: t('nav.exchange'), icon: RefreshCw, href: '/exchange' },
+        ...(FEATURE_FLAGS.ALLOW_CRYPTO ? [{ label: t('nav.exchange'), icon: RefreshCw, href: '/exchange' }] : []),
         { label: t('nav.cards'), icon: CreditCard, href: '/cards' },
         { label: t('nav.activity'), icon: Clock, href: '/activity' },
         ...(isBusiness ? [{ label: 'Teams', icon: Users, href: '/teams' }] : []),
@@ -284,6 +291,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         badgeColor = 'text-amber-400 border-amber-500/10 bg-amber-500/5';
     }
 
+    if (isHiddenCryptoRoute) return null;
+
     return (
         <div className="h-screen w-screen bg-[#050816] text-white flex overflow-hidden">
 
@@ -305,10 +314,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                     onClick={(e) => {
                                         if (!isVerified) {
                                             e.preventDefault();
-                                            toast.error(`Verification Required: Access to ${link.label} is locked until your identity verification is approved.`, {
+                                            toast.error(t('messages.kyc.navLocked', { page: link.label }), {
                                                 id: `nav-lock-${link.href}`
                                             });
-                                            router.push('/settings');
+                                            router.push('/settings/verification');
                                         }
                                     }}
                                     className={cn(
@@ -446,14 +455,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                     : t('settings.verification.banner.alertIncomplete')}
                             </p>
                         </div>
-                        {!['under_review', 'processing'].includes(normalizedKycStatus) && (
+                        {/* Dossier en cours (« compléter la vérification ») : message seul, sans bouton.
+                            Le bouton ne reste que pour démarrer une vérification. */}
+                        {!['under_review', 'processing', 'submitted', 'draft', 'pending', 'idle'].includes(normalizedKycStatus) && (
                             <Link
-                                href="/settings"
+                                href="/settings/verification"
                                 className="px-4.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500 hover:text-black text-amber-300 transition font-bold shrink-0 text-[10.5px] uppercase tracking-wider"
                             >
-                                {['submitted', 'draft', 'pending', 'idle'].includes(normalizedKycStatus)
-                                    ? t('settings.verification.banner.btnComplete')
-                                    : t('settings.verification.banner.btnVerify')}
+                                {t('settings.verification.banner.btnVerify')}
                             </Link>
                         )}
                     </div>
@@ -478,7 +487,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                             </div>
 
                             <Link
-                                href="/settings"
+                                href="/settings/verification"
                                 className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs shadow-xl transition cursor-pointer"
                             >
                                 Complete Verification Now
@@ -496,7 +505,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                         <ReceiveMoneySheet />
                         <FundCardSheet />
                         <NewCardSheet />
-                        <PhoneSendSheet />
+                        {FEATURE_FLAGS.ALLOW_CRYPTO && <PhoneSendSheet />}
                     </>
                 )}
 
@@ -537,10 +546,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                                             onClick={(e) => {
                                                 if (!isVerified) {
                                                     e.preventDefault();
-                                                    toast.error(`Verification Required: Access to ${link.label} is locked until your identity verification is approved.`, {
+                                                    toast.error(t('messages.kyc.navLocked', { page: link.label }), {
                                                         id: `mobile-nav-lock-${link.href}`
                                                     });
-                                                    router.push('/settings');
+                                                    router.push('/settings/verification');
                                                 }
                                                 setMobileMenuOpen(false);
                                             }}

@@ -11,6 +11,8 @@ interface StepNavigationProps {
   livenessStepNumber: number;
   completionPercentage: number;
   stage: KycStage;
+  /** Manual KYC: the last step is "submit for review" instead of biometrics. */
+  isManual?: boolean;
 }
 
 export const StepNavigation: React.FC<StepNavigationProps> = ({
@@ -21,6 +23,7 @@ export const StepNavigation: React.FC<StepNavigationProps> = ({
   livenessStepNumber,
   completionPercentage,
   stage,
+  isManual = false,
 }) => {
   const { t } = useLanguageStore();
   const isSubmittedOrStarted = stage === 'submitted' || stage === 'identity_started';
@@ -118,12 +121,12 @@ export const StepNavigation: React.FC<StepNavigationProps> = ({
           )}>
             {livenessStepNumber}
           </div>
-          <div className="space-y-0.5 overflow-hidden">
+          <div className="min-w-0 flex-1 space-y-0.5">
             <span className="text-[9px] font-extrabold uppercase tracking-wider block text-slate-500 font-mono">
               {t('settings.verification.nav.stepProgress', { current: livenessStepNumber, total: totalSteps })}
             </span>
-            <span className="text-xs font-bold block truncate">
-              {t('settings.verification.nav.step3')}
+            <span className="text-xs font-bold block whitespace-normal break-words leading-snug">
+              {isManual ? t('settings.verification.manual.navStep') : t('settings.verification.nav.step3')}
             </span>
           </div>
         </button>

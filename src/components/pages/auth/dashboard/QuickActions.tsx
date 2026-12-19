@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Send, ArrowDownLeft, RefreshCw, Zap } from 'lucide-react'
 import { useTransactionStore } from '@/store/transactionStore'
 import { useLanguageStore } from '@/store/languageStore'
+import { FEATURE_FLAGS } from '@/config/featureFlags'
 
 const QuickActions: React.FC = () => {
     const { t } = useLanguageStore();
@@ -15,7 +16,7 @@ const QuickActions: React.FC = () => {
     const openInstant = useTransactionStore((state) => state.openInstant);
 
     return (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 select-none">
+        <div className={`grid grid-cols-2 ${FEATURE_FLAGS.ALLOW_CRYPTO ? 'md:grid-cols-4' : 'md:grid-cols-2'} gap-4 select-none`}>
             <button 
                 onClick={() => openSend(null)}
                 className="bg-[#0C1224] border border-white/5 rounded-2xl p-4 flex items-center justify-center space-x-3 text-slate-300 hover:text-white hover:border-white/10 hover:bg-white/[0.02] transition duration-200 font-semibold text-sm cursor-pointer"
@@ -34,7 +35,7 @@ const QuickActions: React.FC = () => {
                 </div>
                 <span>{t('action.receive')}</span>
             </button>
-            <button 
+            {FEATURE_FLAGS.ALLOW_CRYPTO && <button 
                 onClick={() => router.push('/exchange')}
                 className="bg-[#0C1224] border border-white/5 rounded-2xl p-4 flex items-center justify-center space-x-3 text-slate-300 hover:text-white hover:border-white/10 hover:bg-white/[0.02] transition duration-200 font-semibold text-sm cursor-pointer"
             >
@@ -42,8 +43,8 @@ const QuickActions: React.FC = () => {
                     <RefreshCw className="h-4 w-4" />
                 </div>
                 <span>{t('nav.exchange')}</span>
-            </button>
-            <button 
+            </button>}
+            {FEATURE_FLAGS.ALLOW_CRYPTO && <button 
                 onClick={openInstant}
                 className="bg-[#0C1224] border border-white/5 rounded-2xl p-4 flex items-center justify-center space-x-3 text-slate-300 hover:text-white hover:border-white/10 hover:bg-white/[0.02] transition duration-200 font-semibold text-sm cursor-pointer"
             >
@@ -51,7 +52,7 @@ const QuickActions: React.FC = () => {
                     <Zap className="h-4 w-4" />
                 </div>
                 <span>{t('action.instant')}</span>
-            </button>
+            </button>}
         </div>
     );
 };

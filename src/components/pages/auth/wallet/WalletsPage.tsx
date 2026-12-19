@@ -15,6 +15,7 @@ import { useLanguageStore } from '@/store/languageStore'
 import { Select } from '@/components/ui/Select'
 import { Button } from '@/components/ui/Button'
 import { FEATURE_FLAGS, filterCryptoItems } from '@/config/featureFlags'
+import { apiErrorMessage } from '@/lib/apiErrors'
 
 export interface WalletActions {
     can_send?: boolean;
@@ -79,6 +80,7 @@ const WalletsPage: React.FC = () => {
     const cryptoQuery = useQuery({
         queryKey: ['cryptoBalances'],
         queryFn: () => accountService.getCryptoBalances(),
+        enabled: FEATURE_FLAGS.ALLOW_CRYPTO,
     });
 
     const waasWalletsQuery = useQuery({
@@ -91,16 +93,16 @@ const WalletsPage: React.FC = () => {
         mutationFn: (network: string) => accountService.provisionWaaSWallet(network),
         onSuccess: (res) => {
             if (res?.success) {
-                toast.success(`Successfully provisioned on-chain ${selectedNetwork} wallet.`);
+                toast.success(t('messages.wallet.provisioned', { network: selectedNetwork }));
                 setIsProvisionOpen(false);
                 queryClient.invalidateQueries({ queryKey: ['waasWallets'] });
                 queryClient.invalidateQueries({ queryKey: ['waasWalletsDetails'] });
             } else {
-                toast.error(res?.error?.message || 'Wallet provisioning failed.');
+                toast.error(apiErrorMessage(res, 'errors.action.provisionWallet'));
             }
         },
         onError: (err: any) => {
-            toast.error(err.response?.data?.error?.message || 'Could not provision wallet.');
+            toast.error(apiErrorMessage(err, 'errors.action.provisionWallet'));
         }
     });
 
@@ -127,7 +129,7 @@ const WalletsPage: React.FC = () => {
     }
 
     // Map stablecoin wallet(s) (CaaS - USDC/USDT)
-    if (cryptoQuery.data?.success && cryptoQuery.data.data) {
+    if (FEATURE_FLAGS.ALLOW_CRYPTO && cryptoQuery.data?.success && cryptoQuery.data.data) {
         const cryptoList = extractCryptoTokenList(cryptoQuery.data.data);
 
         cryptoList.forEach((d: any) => {
@@ -274,7 +276,7 @@ const WalletsPage: React.FC = () => {
             </div>
 
             {/* Reusable Phone Send widget */}
-            <PhoneSend />
+            {FEATURE_FLAGS.ALLOW_CRYPTO && <PhoneSend />}
 
             {/* Filters Bar */}
             <div className="flex justify-between items-center select-none gap-4 pb-2 border-b border-white/5">
@@ -309,7 +311,7 @@ const WalletsPage: React.FC = () => {
             ) : (
                 <div className="space-y-8">
                     {/* Stablecoins / CaaS Section */}
-                    {filteredCaasWallets.length > 0 && (
+                    {FEATURE_FLAGS.ALLOW_CRYPTO && filteredCaasWallets.length > 0 && (
                         <div className="space-y-4">
                             <span className="text-[10px] font-bold text-primary-400 uppercase tracking-widest block text-left select-none">
                                 {t('section.instant')}

@@ -15,6 +15,7 @@ import {
   getGroupMeta,
   getValueForKey,
 } from './verificationUtils'
+import { kycUi } from './kycLocalization'
 
 interface IntakeFieldsStepProps {
   groupKeys: string[];
@@ -47,7 +48,8 @@ export const IntakeFieldsStep: React.FC<IntakeFieldsStepProps> = ({
   onSaveAndProceed,
   hasDocuments,
 }) => {
-  const { t } = useLanguageStore();
+  const { t, language } = useLanguageStore();
+  const ui = kycUi(language);
   const currentGroupKey = groupKeys[activeGroupIndex] || groupKeys[0];
   const currentGroupFields = groupedFields[currentGroupKey] || [];
   const currentGroupMeta = getGroupMeta(currentGroupKey, t);
@@ -128,7 +130,7 @@ export const IntakeFieldsStep: React.FC<IntakeFieldsStepProps> = ({
               </h4>
             </div>
             <p className="text-slate-400 text-xs leading-relaxed">
-              {currentGroupMeta.description} You can edit and update your answers anytime before completing liveness verification.
+              {currentGroupMeta.description} {ui.editAnytime}
             </p>
           </div>
 
@@ -147,7 +149,7 @@ export const IntakeFieldsStep: React.FC<IntakeFieldsStepProps> = ({
         {/* Compliance Notes if present */}
         {notesList.length > 0 && activeGroupIndex === 0 && (
           <div className="bg-primary-500/5 border border-primary-500/10 rounded-2xl p-4 space-y-1.5 text-xs text-slate-400">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-primary-400 block font-mono">Compliance Guidance</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-primary-400 block font-mono">{ui.complianceGuidance}</span>
             <ul className="list-disc list-inside space-y-1 text-xs text-slate-350">
               {notesList.map((note, idx) => (
                 <li key={idx} className="leading-relaxed">{note}</li>
@@ -186,7 +188,7 @@ export const IntakeFieldsStep: React.FC<IntakeFieldsStepProps> = ({
                   key={field.key}
                   label={field.label}
                   required={field.required}
-                  placeholder="Select country"
+                  placeholder={ui.selectCountry}
                   options={COUNTRY_OPTIONS}
                   value={getCountryCodeByName(fieldValue || '')}
                   onChange={(val) => updateFormField(field.key, getCountryNameByCode(val))}
@@ -215,10 +217,10 @@ export const IntakeFieldsStep: React.FC<IntakeFieldsStepProps> = ({
                   key={field.key}
                   label={field.label}
                   required={field.required}
-                  placeholder="11-digit BVN"
+                  placeholder={ui.bvnPlaceholder}
                   value={fieldValue || ''}
                   onChange={(e) => updateFormField(field.key, e.target.value)}
-                  helperText={field.help || 'Needed to activate your Naira (NGN) account'}
+                  helperText={field.help || ui.bvnHelp}
                   rightIcon={
                     <span className="text-[10px] font-mono text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded">
                       NGN Wallet
@@ -280,7 +282,7 @@ export const IntakeFieldsStep: React.FC<IntakeFieldsStepProps> = ({
                       <span className="font-bold text-xs">{field.label}</span>
                     </div>
                     <p className="text-slate-400 text-xs pl-6 leading-relaxed">
-                      Counterparties are only required if your business is an importer. Check <strong>"Is your business an importer?"</strong> above if applicable to provide counterparties.
+                      {ui.counterpartiesOnlyImporter}
                     </p>
                   </div>
                 );
@@ -297,7 +299,7 @@ export const IntakeFieldsStep: React.FC<IntakeFieldsStepProps> = ({
                       {field.label}
                       {field.required && <span className="text-rose-400 ml-1">*</span>}
                     </label>
-                    <span className="text-[10px] text-slate-400 font-mono">Up to 3 Items</span>
+                    <span className="text-[10px] text-slate-400 font-mono">{ui.upTo3}</span>
                   </div>
                   {field.help && <p className="text-xs text-slate-400 leading-relaxed">{field.help}</p>}
 
@@ -305,7 +307,7 @@ export const IntakeFieldsStep: React.FC<IntakeFieldsStepProps> = ({
                     {itemArray.map((item, idx) => (
                       <div key={idx} className="bg-black/30 border border-white/10 rounded-2xl p-4 space-y-3">
                         <div className="flex justify-between items-center">
-                          <span className="text-[10px] font-mono font-bold text-slate-400 uppercase block">Item #{idx + 1}</span>
+                          <span className="text-[10px] font-mono font-bold text-slate-400 uppercase block">{ui.item} #{idx + 1}</span>
                           {itemArray.length > 1 && (
                             <button
                               type="button"
@@ -313,25 +315,25 @@ export const IntakeFieldsStep: React.FC<IntakeFieldsStepProps> = ({
                               className="text-xs text-rose-400 hover:text-rose-300 flex items-center space-x-1 cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
-                              <span>Remove</span>
+                              <span>{ui.remove}</span>
                             </button>
                           )}
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <Select
-                            placeholder="Select Country"
+                            placeholder={ui.selectCountry}
                             options={COUNTRY_OPTIONS}
                             value={getCountryCodeByName(item.country || '')}
                             onChange={(val) => updateRepeatableItem(field.key, idx, 'country', getCountryNameByCode(val))}
                             searchable
                           />
                           <Input
-                            placeholder="Relationship (e.g. Supplier)"
+                            placeholder={ui.relationshipPh}
                             value={item.relationship || ''}
                             onChange={(e) => updateRepeatableItem(field.key, idx, 'relationship', e.target.value)}
                           />
                           <Input
-                            placeholder="Payment Purpose"
+                            placeholder={ui.purposePh}
                             value={item.purpose || ''}
                             onChange={(e) => updateRepeatableItem(field.key, idx, 'purpose', e.target.value)}
                           />
@@ -348,7 +350,7 @@ export const IntakeFieldsStep: React.FC<IntakeFieldsStepProps> = ({
                       className="rounded-xl h-10 text-xs font-bold w-full sm:w-auto"
                       leftIcon={<Plus className="h-4 w-4" />}
                     >
-                      Add Another Item
+                      {ui.addItem}
                     </Button>
                   )}
                 </div>
@@ -363,7 +365,7 @@ export const IntakeFieldsStep: React.FC<IntakeFieldsStepProps> = ({
                 type={field.type === 'number' ? 'number' : (field.type === 'email' || fKeyLower.includes('email')) ? 'email' : 'text'}
                 required={field.required}
                 helperText={field.help}
-                placeholder={`Enter ${field.label.toLowerCase()}...`}
+                placeholder={ui.enter(field.label)}
                 value={fieldValue ?? ''}
                 onChange={(e) => updateFormField(field.key, e.target.value)}
               />
@@ -382,7 +384,7 @@ export const IntakeFieldsStep: React.FC<IntakeFieldsStepProps> = ({
                 className="rounded-xl text-xs font-bold px-5 h-11"
                 leftIcon={<ArrowLeft className="h-4 w-4" />}
               >
-                Previous Section
+                {ui.previous}
               </Button>
             )}
           </div>

@@ -7,6 +7,7 @@ import { transferService } from '@/services/transfer.service'
 import { extractActivityGroupsAndItems } from '@/services/activity.service'
 import { cn, formatCurrencyByLocale } from '@/lib/utils'
 import { useLanguageStore } from '@/store/languageStore'
+import { FEATURE_FLAGS, isCryptoActivity } from '@/config/featureFlags'
 
 const formatBalance = (amount: string | number, currency: string) => {
     return formatCurrencyByLocale(amount, currency);
@@ -51,7 +52,8 @@ const RecentActivity: React.FC = () => {
         queryFn: () => transferService.getActivity(),
     });
 
-    const { items: txList } = extractActivityGroupsAndItems(activityQuery.data?.data);
+    const { items } = extractActivityGroupsAndItems(activityQuery.data?.data);
+    const txList = FEATURE_FLAGS.ALLOW_CRYPTO ? items : items.filter((item) => !isCryptoActivity(item));
 
     return (
         <div className="bg-[#0C1224] border border-[#131B30] rounded-3xl p-6 text-left shadow-xl space-y-6">
