@@ -11,6 +11,8 @@ interface StepNavigationProps {
   livenessStepNumber: number;
   completionPercentage: number;
   stage: KycStage;
+  /** Documents and identity steps stay closed until the intake form is accepted. */
+  stepsLocked?: boolean;
   /** Manual KYC: the last step is "submit for review" instead of biometrics. */
   isManual?: boolean;
 }
@@ -24,6 +26,7 @@ export const StepNavigation: React.FC<StepNavigationProps> = ({
   completionPercentage,
   stage,
   isManual = false,
+  stepsLocked = false,
 }) => {
   const { t } = useLanguageStore();
   const isSubmittedOrStarted = stage === 'submitted' || stage === 'identity_started';
@@ -76,8 +79,11 @@ export const StepNavigation: React.FC<StepNavigationProps> = ({
           <button
             type="button"
             onClick={() => setMainStep(2)}
+            disabled={stepsLocked}
+            title={stepsLocked ? t('settings.verification.nav.completeFormFirst') : undefined}
             className={cn(
               "flex items-center space-x-3 p-4 rounded-2xl transition-all text-left cursor-pointer border",
+              stepsLocked && "opacity-40 cursor-not-allowed",
               mainStep === 2
                 ? "bg-cyan-500/10 border-cyan-500/40 text-white shadow-lg"
                 : "hover:bg-white/5 border-white/5 text-slate-400"
@@ -106,8 +112,11 @@ export const StepNavigation: React.FC<StepNavigationProps> = ({
         <button
           type="button"
           onClick={() => setMainStep(livenessStepNumber)}
+          disabled={stepsLocked}
+          title={stepsLocked ? t('settings.verification.nav.completeFormFirst') : undefined}
           className={cn(
             "flex items-center space-x-3 p-4 rounded-2xl transition-all text-left cursor-pointer border",
+            stepsLocked && "opacity-40 cursor-not-allowed",
             mainStep === livenessStepNumber
               ? "bg-emerald-500/10 border-emerald-500/40 text-white shadow-lg"
               : "hover:bg-white/5 border-white/5 text-slate-400"
@@ -131,6 +140,11 @@ export const StepNavigation: React.FC<StepNavigationProps> = ({
           </div>
         </button>
       </div>
+      {stepsLocked && (
+        <p className="px-1 text-[11px] font-semibold text-amber-400">
+          {t('settings.verification.nav.completeFormFirst')}
+        </p>
+      )}
     </div>
   );
 };
