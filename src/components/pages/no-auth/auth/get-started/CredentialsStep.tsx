@@ -48,7 +48,8 @@ export const CredentialsStep: React.FC = () => {
     website,
     updateCredentials,
     setStep,
-    phoneVerificationToken
+    phoneVerificationToken,
+    codeEmail
   } = useRegisterStore();
 
   const { errors, setErrors, errorMsg, setErrorMsg, clearFieldError } = useFormErrors();
@@ -78,7 +79,7 @@ export const CredentialsStep: React.FC = () => {
       // Phone proof missing/expired (60 min) or phone changed: verify again.
       if (err?.response?.data?.error?.code === 'PHONE_NOT_VERIFIED') {
         const msg = t('errors.phoneNotVerified');
-        updateCredentials({ phoneVerificationToken: '' });
+        updateCredentials({ phoneVerificationToken: '', codeEmail: '' });
         setErrorMsg(msg);
         toast.error(msg);
         setStep('phone-verify');
@@ -230,7 +231,9 @@ export const CredentialsStep: React.FC = () => {
           type="email"
           label="Email*"
           placeholder="Enter email address"
-          value={email}
+          value={codeEmail || email}
+          disabled={Boolean(codeEmail)}
+          helperText={codeEmail ? t('auth.signup.emailLockedByCode') : undefined}
           onChange={(e) => {
             updateCredentials({ email: e.target.value });
             clearFieldError('email');

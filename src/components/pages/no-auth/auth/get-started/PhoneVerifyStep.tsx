@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { ArrowLeft, ArrowRight, Loader2, Check } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Loader2, Check, Mail } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { OtpInput } from '@/components/ui/OtpInput'
 import PhoneInput from '@/components/ui/PhoneInput'
@@ -30,6 +30,10 @@ export const PhoneVerifyStep: React.FC = () => {
   const [phoneError, setPhoneError] = useState('');
   const [timer, setTimer] = useState(300); // 5 minutes
   const [resendCooldown, setResendCooldown] = useState(false);
+  // SMS fallback: the same code can be sent to an e-mail address.
+  const [showEmailForm, setShowEmailForm] = useState(false);
+  const [fallbackEmail, setFallbackEmail] = useState('');
+  const [codeSentByEmail, setCodeSentByEmail] = useState(false);
 
   // Timer loop for resending code
   useEffect(() => {
@@ -76,15 +80,44 @@ export const PhoneVerifyStep: React.FC = () => {
     }
   });
 
+  // 1b. SMS not received: send the code by e-mail
+  const sendEmailOtpMutation = useMutation({
+    mutationFn: (payload: { phone: string; email: string }) =>
+      authService.sendPhoneOtpByEmail(payload.phone, payload.email),
+    onSuccess: (data) => {
+      if (data?.success) {
+        toast.success(t('auth.signup.codeSentByEmail'));
+        setCodeSentByEmail(true);
+        setShowEmailForm(false);
+        setOtpCode('');
+        setErrorMsg('');
+        setTimer(600);
+      } else {
+        const msg = apiErrorMessage(data, 'errors.action.sendEmailCode');
+        setErrorMsg(msg);
+        toast.error(msg);
+      }
+    },
+    onError: (err: unknown) => {
+      const msg = apiErrorMessage(err, 'errors.action.sendEmailCode');
+      setErrorMsg(msg);
+      toast.error(msg);
+    }
+  });
+
   // 2. Verify OTP Mutation
   const verifyOtpMutation = useMutation({
-    mutationFn: (payload: { phone: string; code: string }) =>
-      authService.verifyPhoneOtp(payload.phone, payload.code),
-    onSuccess: (data) => {
+    mutationFn: (payload: { phone: string; code: string; email?: string }) =>
+      authService.verifyPhoneOtp(payload.phone, payload.code, payload.email),
+    onSuccess: (data, variables) => {
       if (data?.success) {
         // Keep the signed proof: POST /auth/register requires it (valid 60 min).
         const proof = data?.data?.verificationToken || data?.data?.verification_token || '';
-        updateCredentials({ phoneVerificationToken: proof });
+        // Code received by e-mail: the account must use that e-mail address.
+        const viaEmail = variables.email?.trim().toLowerCase() || '';
+        updateCredentials(viaEmail
+          ? { phoneVerificationToken: proof, codeEmail: viaEmail, email: viaEmail }
+          : { phoneVerificationToken: proof, codeEmail: '' });
         toast.success(t('messages.sms.phoneVerified'));
         setStep('account-type');
       } else {
@@ -122,14 +155,28 @@ export const PhoneVerifyStep: React.FC = () => {
     e.preventDefault();
     setErrorMsg('');
     if (phone && otpCode.length === 6) {
-      verifyOtpMutation.mutate({ phone, code: otpCode });
+      verifyOtpMutation.mutate(
+        codeSentByEmail ? { phone, code: otpCode, email: fallbackEmail } : { phone, code: otpCode }
+      );
     }
   };
 
   const handleResend = () => {
     if (resendCooldown) return;
     setResendCooldown(true);
+    setCodeSentByEmail(false);
     sendOtpMutation.mutate(phone);
+  };
+
+  const handleSendByEmail = (e: React.FormEvent) => {
+    e.preventDefault();
+    const mail = fallbackEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+      setErrorMsg(t('messages.validation.email'));
+      return;
+    }
+    setErrorMsg('');
+    sendEmailOtpMutation.mutate({ phone, email: mail });
   };
 
   return (
@@ -160,6 +207,8 @@ export const PhoneVerifyStep: React.FC = () => {
               onClick={() => {
                 setCodeSent(false);
                 setOtpCode('');
+                setCodeSentByEmail(false);
+                setShowEmailForm(false);
               }}
               className="inline-flex items-center space-x-2 text-xs font-bold text-slate-500 hover:text-slate-350 transition-colors font-sans select-none mb-3 cursor-pointer"
             >
@@ -170,8 +219,8 @@ export const PhoneVerifyStep: React.FC = () => {
               Verify your phone
             </h1>
             <p className="text-slate-400 text-sm font-sans mt-1 leading-relaxed">
-              We sent a 6-digit security code to <br />
-              <strong className="text-white font-mono font-bold">{phone}</strong>
+              {codeSentByEmail ? t('auth.signup.codeSentToEmail') : 'We sent a 6-digit security code to'} <br />
+              <strong className="text-white font-mono font-bold">{codeSentByEmail ? fallbackEmail : phone}</strong>
             </p>
           </>
         )}
@@ -242,6 +291,52 @@ export const PhoneVerifyStep: React.FC = () => {
                 {resendCooldown ? 'Wait...' : 'Resend code'}
               </button>
             )}
+          </div>
+
+          {/* SMS fallback: receive the same code by e-mail */}
+          {!codeSentByEmail && !showEmailForm && (
+            <button
+              type="button"
+              onClick={() => { setShowEmailForm(true); setErrorMsg(''); }}
+              className="w-full inline-flex items-center justify-center space-x-2 text-xs font-bold text-cyan-400 hover:text-cyan-300 hover:underline cursor-pointer select-none pt-1"
+            >
+              <Mail className="h-4 w-4" />
+              <span>{t('auth.signup.noSmsGetEmail')}</span>
+            </button>
+          )}
+        </form>
+      )}
+
+      {codeSent && showEmailForm && (
+        <form onSubmit={handleSendByEmail} className="space-y-3 p-4 rounded-2xl border border-cyan-500/20 bg-cyan-500/5">
+          <p className="text-xs text-slate-300 font-sans leading-relaxed">{t('auth.signup.emailFallbackHelp')}</p>
+          <input
+            type="email"
+            required
+            autoComplete="email"
+            value={fallbackEmail}
+            onChange={(e) => setFallbackEmail(e.target.value)}
+            placeholder="email@example.com"
+            className="w-full h-[48px] rounded-[12px] bg-black/30 border border-white/10 px-4 text-sm text-white font-sans focus:outline-none focus:border-primary-500/80 focus:ring-2 focus:ring-primary-500/20 placeholder-slate-500"
+          />
+          <div className="flex gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setShowEmailForm(false)}
+              className="rounded-xl h-11 text-xs font-bold px-4"
+            >
+              {t('auth.signup.cancel')}
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={!fallbackEmail || sendEmailOtpMutation.isPending}
+              className="flex-1 rounded-xl h-11 text-xs font-bold"
+              rightIcon={sendEmailOtpMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
+            >
+              {t('auth.signup.sendCodeByEmail')}
+            </Button>
           </div>
         </form>
       )}
