@@ -135,12 +135,22 @@ export const VerificationTab: React.FC = () => {
   const totalSteps = hasDocuments ? 3 : 2;
   const livenessStepNumber = hasDocuments ? 3 : 2;
 
+  // The documents and identity steps only open once the intake form has been
+  // accepted by the server: before that, POST /kyc/init is always refused.
+  const intakeAccepted =
+    (kycData?.intake?.status || '').toLowerCase() === 'submitted' ||
+    !['not_started', 'draft'].includes(stage);
+
   // Keep mainStep clamped within total steps bounds
   useEffect(() => {
+    if (!intakeAccepted && mainStep > 1) {
+      setMainStep(1);
+      return;
+    }
     if (mainStep > livenessStepNumber) {
       setMainStep(livenessStepNumber);
     }
-  }, [mainStep, livenessStepNumber]);
+  }, [mainStep, livenessStepNumber, intakeAccepted]);
 
   // Sync existing uploaded documents from GET /kyc/documents
   useEffect(() => {
@@ -168,11 +178,11 @@ export const VerificationTab: React.FC = () => {
   // manual mode: there, POST /kyc/init SUBMITS the file, so it must stay an
   // explicit customer action).
   useEffect(() => {
-    if (isManual) return;
+    if (isManual || !intakeAccepted) return;
     if (mainStep === livenessStepNumber && !verificationLaunched && !initKycMutation.isPending) {
       initKycMutation.mutate();
     }
-  }, [mainStep, livenessStepNumber, verificationLaunched, isManual]);
+  }, [mainStep, livenessStepNumber, verificationLaunched, isManual, intakeAccepted]);
 
   // Group fields dynamically by group and sort by order
   const { groupedFields, groupKeys } = useMemo(() => {
@@ -291,6 +301,17 @@ export const VerificationTab: React.FC = () => {
     setIntakeForm(updated);
   }, [serializedValues, serializedFields, profileQuery.data]);
 
+  // Required intake fields and whether each one is filled in.
+  const requiredFields = fieldsList.filter((f) => f.required);
+  const isFieldFilled = (f: IntakeFieldSpec) => {
+    const val = intakeForm[f.key];
+    if (f.type === 'boolean') return val !== undefined && val !== null;
+    if (f.type === 'repeatable' || f.type === 'counterparties') {
+      return Array.isArray(val) && val.some((c: IntakeCounterparty) => c.country || c.purpose || c.relationship);
+    }
+    return Boolean(val && String(val).trim() !== '');
+  };
+
   // Draft save mutation (PUT /kyc/intake/draft)
   const saveDraftMutation = useMutation({
     mutationFn: (valuesToSave: Record<string, any>) => kycService.saveIntakeDraft(valuesToSave),
@@ -331,6 +352,24 @@ export const VerificationTab: React.FC = () => {
   });
 
   const handleSaveOrSubmitIntake = (advanceToNextStep = false) => {
+    // Moving between sections only saves progress: submitting the whole form
+    // here would always be refused (later sections are still empty).
+    if (!advanceToNextStep) {
+      saveDraftMutation.mutate(intakeForm);
+      return;
+    }
+    // Final submit: name the empty required fields instead of letting the
+    // server refuse the form, and take the customer to the first one.
+    const missing = requiredFields.filter((f) => !isFieldFilled(f));
+    if (missing.length > 0) {
+      const firstGroup = missing[0].group || 'identity';
+      const groupIdx = groupKeys.indexOf(firstGroup);
+      if (groupIdx >= 0) setActiveGroupIndex(groupIdx);
+      toast.error(t('messages.kyc.missingFields', {
+        fields: missing.map((f) => f.label || f.key).join(', '),
+      }));
+      return;
+    }
     submitIntakeMutation.mutate(intakeForm, {
       onSuccess: () => {
         if (advanceToNextStep) {
@@ -428,15 +467,7 @@ export const VerificationTab: React.FC = () => {
   };
 
   // Metrics calculation
-  const requiredFields = fieldsList.filter((f) => f.required);
-  const filledRequiredCount = requiredFields.filter((f) => {
-    const val = intakeForm[f.key];
-    if (f.type === 'boolean') return val !== undefined && val !== null;
-    if (f.type === 'repeatable' || f.type === 'counterparties') {
-      return Array.isArray(val) && val.some((c: IntakeCounterparty) => c.country || c.purpose || c.relationship);
-    }
-    return Boolean(val && String(val).trim() !== '');
-  }).length;
+  const filledRequiredCount = requiredFields.filter(isFieldFilled).length;
   const totalRequiredCount = requiredFields.length > 0 ? requiredFields.length : 1;
   const completionPercentage = Math.min(100, Math.round((filledRequiredCount / totalRequiredCount) * 100));
 
@@ -491,6 +522,7 @@ export const VerificationTab: React.FC = () => {
                 completionPercentage={completionPercentage}
                 stage={stage}
                 isManual={isManual}
+                stepsLocked={!intakeAccepted}
               />
 
               {/* STEP 1: Intake Information Fields */}
