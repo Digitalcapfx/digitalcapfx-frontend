@@ -68,8 +68,15 @@ export class AuthService extends BaseService {
     return response.data;
   }
 
-  async verifyPhoneOtp(phone: string, code: string) {
-    const response = await this.api.post('/auth/otp/verify', { phone, code });
+  /** SMS not received: send the same sign-up code to an e-mail address. */
+  async sendPhoneOtpByEmail(phone: string, email: string) {
+    const response = await this.api.post('/auth/otp/send-email', { phone, email });
+    return response.data;
+  }
+
+  /** `email` is set when the code was received by e-mail (SMS fallback). */
+  async verifyPhoneOtp(phone: string, code: string, email?: string) {
+    const response = await this.api.post('/auth/otp/verify', email ? { phone, code, email } : { phone, code });
     return response.data;
   }
 

@@ -29,6 +29,8 @@ interface RegisterState {
   code: string;
   /** Proof returned by POST /auth/otp/verify; required by POST /auth/register (60 min). */
   phoneVerificationToken: string;
+  /** Set when the sign-up code was received by e-mail (SMS fallback): the account must use this e-mail. */
+  codeEmail: string;
 
   // Actions
   setStep: (step: SignupStep) => void;
@@ -60,6 +62,7 @@ const initialState = {
   agree: false,
   code: '',
   phoneVerificationToken: '',
+  codeEmail: '',
 };
 
 export const useRegisterStore = create<RegisterState>((set) => ({

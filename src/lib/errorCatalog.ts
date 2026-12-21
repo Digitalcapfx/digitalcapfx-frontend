@@ -340,6 +340,38 @@ export const ENTRIES: ErrorEntry[] = [
 
   // ── SMS ────────────────────────────────────────────────────────────────────
   {
+    key: 'smsNotRequested',
+    codes: ['SMS_NOT_REQUESTED'],
+    en: 'Request the code by SMS first. If it does not arrive, you can then receive it by e-mail.',
+    fr: 'Demandez d’abord le code par SMS. S’il n’arrive pas, vous pourrez ensuite le recevoir par e-mail.',
+    es: 'Solicite primero el código por SMS. Si no llega, podrá recibirlo por correo electrónico.',
+    zh: '请先通过短信获取验证码。如果未收到，可改为通过电子邮件接收。',
+  },
+  {
+    key: 'invalidEmail',
+    codes: ['INVALID_EMAIL'],
+    en: 'This e-mail address is not valid. Check it and try again.',
+    fr: 'Cette adresse e-mail n’est pas valide. Vérifiez-la puis réessayez.',
+    es: 'Esta dirección de correo electrónico no es válida. Compruébela e inténtelo de nuevo.',
+    zh: '该电子邮件地址无效，请检查后重试。',
+  },
+  {
+    key: 'emailInUse',
+    codes: ['EMAIL_IN_USE'],
+    en: 'This e-mail address is already used by another account. Use another address or sign in.',
+    fr: 'Cette adresse e-mail est déjà utilisée par un autre compte. Utilisez une autre adresse ou connectez-vous.',
+    es: 'Esta dirección de correo ya la usa otra cuenta. Use otra dirección o inicie sesión.',
+    zh: '该电子邮件地址已被其他账户使用。请使用其他地址或直接登录。',
+  },
+  {
+    key: 'emailUnavailable',
+    codes: ['EMAIL_UNAVAILABLE'],
+    en: 'E-mail sending is temporarily unavailable. Please try again in a few minutes.',
+    fr: 'L’envoi d’e-mails est momentanément indisponible. Réessayez dans quelques minutes.',
+    es: 'El envío de correos no está disponible temporalmente. Inténtelo de nuevo en unos minutos.',
+    zh: '电子邮件发送暂时不可用，请几分钟后重试。',
+  },
+  {
     key: 'smsUnavailable',
     messages: ['sms delivery unavailable'],
     codes: ['SMS_UNAVAILABLE'],
@@ -946,6 +978,7 @@ export const GENERIC: Texts = {
 export const UI_MESSAGES: Record<string, [string, string, string, string]> = {
   "errors.action.login": ["Sign-in failed. Check your phone number and PIN, then try again.", "La connexion a échoué. Vérifiez votre numéro de téléphone et votre code PIN, puis réessayez.", "No se pudo iniciar sesión. Compruebe su número de teléfono y su PIN e inténtelo de nuevo.", "登录失败，请检查手机号码和 PIN 码后重试。"],
   "errors.action.register": ["Your account could not be created. Check the information entered and try again.", "Votre compte n’a pas pu être créé. Vérifiez les informations saisies puis réessayez.", "No se pudo crear su cuenta. Compruebe los datos introducidos e inténtelo de nuevo.", "账户创建失败，请检查填写的信息后重试。"],
+  "errors.action.sendEmailCode": ["The code could not be sent by e-mail. Check the address and try again.", "Le code n’a pas pu être envoyé par e-mail. Vérifiez l’adresse puis réessayez.", "No se pudo enviar el código por correo. Compruebe la dirección e inténtelo de nuevo.", "验证码邮件发送失败，请检查邮箱地址后重试。"],
   "errors.action.sendSms": ["The SMS code could not be sent. Check the phone number and try again.", "Le code SMS n’a pas pu être envoyé. Vérifiez le numéro de téléphone puis réessayez.", "No se pudo enviar el código SMS. Compruebe el número e inténtelo de nuevo.", "短信验证码发送失败，请检查手机号码后重试。"],
   "errors.action.requestReset": ["The reset code could not be sent. Check the phone number or email and try again.", "Le code de réinitialisation n’a pas pu être envoyé. Vérifiez le numéro ou l’e-mail puis réessayez.", "No se pudo enviar el código de restablecimiento. Compruebe el número o el correo e inténtelo de nuevo.", "重置码发送失败，请检查手机号或邮箱后重试。"],
   "errors.action.resetPin": ["Your PIN could not be reset. Check the code received and try again.", "Votre code PIN n’a pas pu être réinitialisé. Vérifiez le code reçu puis réessayez.", "No se pudo restablecer su PIN. Compruebe el código recibido e inténtelo de nuevo.", "PIN 码重置失败，请检查收到的验证码后重试。"],
