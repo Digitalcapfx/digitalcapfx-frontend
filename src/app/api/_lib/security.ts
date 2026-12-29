@@ -71,8 +71,19 @@ export function clientIp(request: NextRequest): string | null {
     // internal-and-cloud-load-balancing.) The backend uses this IP for its
     // per-IP brute-force limits.
     const parts = xff.split(',').map((p) => p.trim()).filter(Boolean);
-    return parts.length >= 2 ? parts[parts.length - 2] : null;
+    return parts.length >= CLIENT_IP_HOPS ? parts[parts.length - CLIENT_IP_HOPS] : null;
 }
+
+/**
+ * How many entries from the right of X-Forwarded-For the client IP sits.
+ * 2 behind the Google load balancer (production). 1 when the service is
+ * reached directly on its run.app URL (pre-production): Cloud Run then
+ * appends only "<client-ip>". A wrong value lets a client spoof its IP.
+ */
+const CLIENT_IP_HOPS = (() => {
+    const n = Number(process.env.CLIENT_IP_HOPS || 2);
+    return Number.isInteger(n) && n >= 1 && n <= 5 ? n : 2;
+})();
 
 /** Access-token cookie lifetime — matches the backend JWT access expiry (30 min default). */
 export const ACCESS_COOKIE_MAX_AGE = Number(process.env.ACCESS_COOKIE_MAX_AGE_SECONDS || 30 * 60);
