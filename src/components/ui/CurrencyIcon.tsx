@@ -9,7 +9,7 @@ const FIAT_FLAGS: Record<string, string> = {
     USD: 'US',
     GBP: 'GB',
     NGN: 'NG',
-    XOF: 'SN', // CFA Franc BCEAO (Senegal flag as representative)
+    XOF: 'CI', // CFA Franc BCEAO — Côte d'Ivoire, siège de DIGITALCAP FX CI
     XAF: 'CM', // CFA Franc BEAC (Cameroon flag as representative)
 };
 
