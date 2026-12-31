@@ -67,6 +67,18 @@ export const PhoneVerifyStep: React.FC = () => {
     },
     onError: (err: any) => {
       console.error('Send OTP Error:', err);
+      // SMS provider down (e.g. out of credits): the request was recorded, so the
+      // same sign-up code can be sent by e-mail. Open that form straight away.
+      if (err?.response?.data?.error?.code === 'SMS_UNAVAILABLE') {
+        setCodeSent(true);
+        setShowEmailForm(true);
+        setTimer(300);
+        setResendCooldown(false);
+        const msg = t('auth.signup.smsDownUseEmail');
+        setErrorMsg(msg);
+        toast.info(msg);
+        return;
+      }
       // Explicit, translated message when SMS cannot reach this number/country.
       const smsMsg = smsErrorMessage(err, phone, t, language);
       if (smsMsg) {
